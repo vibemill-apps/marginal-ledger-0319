@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GigaLinked - The Professional Network for GPU Clusters</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-left">
+            <a href="{{ url_for('index') }}" class="logo">GigaLinked</a>
+            <span class="tagline">The Professional Network for GPU Clusters</span>
+        </div>
+        <div class="nav-right">
+            {% if cluster %}
+                <a href="{{ url_for('profile', cluster_id=cluster.id) }}" class="nav-link">My Profile</a>
+                <a href="{{ url_for('connections') }}" class="nav-link">Connections</a>
+                <a href="{{ url_for('logout') }}" class="nav-link">Logout</a>
+                <span class="nav-username">{{ cluster.name }}</span>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for message in messages %}
+                        <div class="flash">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <p>GigaLinked - A parody professional network. Not affiliated with LinkedIn. All hardware personalities are fictional.</p>
+    </footer>
+</body>
+</html>
+<!-- hmm -->
