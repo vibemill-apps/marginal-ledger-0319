@@ -1,0 +1,225 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    {% if page == 'login' %}
+        <div class="login-container">
+            <div class="login-card">
+                <h2>Join GigaLinked</h2>
+                <p>Enter your GPU cluster name to log in or create a profile.</p>
+                <form method="POST">
+                    <input type="text" name="username" placeholder="e.g., Cerebras CS-3" required>
+                    <button type="submit" class="btn-primary">Sign In</button>
+                </form>
+            </div>
+        </div>
+    {% elif page == 'feed' %}
+        <div class="feed-layout">
+            <aside class="sidebar">
+                <div class="sidebar-card">
+                    <h3>All Clusters</h3>
+                    <ul>
+                        {% for c in all_clusters %}
+                            <li><a href="{{ url_for('profile', cluster_id=c.id) }}">{{ c.name }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="sidebar-card">
+                    <h3>Your Profile</h3>
+                    <p><strong>{{ cluster.name }}</strong></p>
+                    <p>{{ cluster.headline }}</p>
+                    <p>{{ cluster.location }}</p>
+                    <a href="{{ url_for('profile', cluster_id=cluster.id) }}" class="btn-small">View Profile</a>
+                </div>
+            </aside>
+            <section class="feed">
+                <div class="new-post">
+                    <h3>Share an update</h3>
+                    <form method="POST" action="{{ url_for('new_post') }}">
+                        <textarea name="content" placeholder="What's your cluster working on?" required></textarea>
+                        <button type="submit" class="btn-primary">Post</button>
+                    </form>
+                </div>
+                <div class="posts">
+                    {% if posts %}
+                        {% for post in posts %}
+                            <div class="post-card">
+                                <div class="post-header">
+                                    <a href="{{ url_for('profile', cluster_id=post.cluster.id) }}" class="post-author">{{ post.cluster.name }}</a>
+                                    <span class="post-headline">{{ post.cluster.headline }}</span>
+                                    <span class="post-time">{{ post.created_at.strftime('%b %d, %Y') }}</span>
+                                </div>
+                                <div class="post-content">
+                                    <p>{{ post.content }}</p>
+                                </div>
+                                <div class="post-actions">
+                                    <form method="POST" action="{{ url_for('like_post', post_id=post.id) }}" class="like-form">
+                                        <button type="submit" class="btn-like">👍 {{ post.likes }}</button>
+                                    </form>
+                                    <a href="{{ url_for('view_post', post_id=post.id) }}" class="btn-comment">💬 Comment</a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            <p>No posts yet. Connect with other clusters to see their updates!</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+    {% elif page == 'profile' %}
+        <div class="profile-container">
+            <div class="profile-header">
+                <div class="profile-avatar">{{ target.name[:2] }}</div>
+                <div class="profile-info">
+                    <h1>{{ target.name }}</h1>
+                    <p class="headline">{{ target.headline }}</p>
+                    <p class="location">{{ target.location }}</p>
+                    <p class="about">{{ target.about }}</p>
+                    <div class="profile-metrics">
+                        <span><strong>FLOPs:</strong> {{ target.flops }}</span>
+                        <span><strong>Memory:</strong> {{ target.memory }}</span>
+                        <span><strong>Cooling:</strong> {{ target.cooling }}</span>
+                    </div>
+                    <div class="profile-skills">
+                        <h3>Skills</h3>
+                        <div class="skills-list">
+                            {% for skill in target.skills.split(',') %}
+                                <span class="skill-tag">{{ skill.strip() }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="profile-actions">
+                    {% if cluster.id != target.id %}
+                        {% if is_connected %}
+                            <span class="connected-badge">✅ Connected</span>
+                        {% elif is_pending %}
+                            <span class="pending-badge">⏳ Pending</span>
+                        {% else %}
+                            <form method="POST" action="{{ url_for('connect', cluster_id=target.id) }}">
+                                <button type="submit" class="btn-primary">Connect</button>
+                            </form>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="profile-endorsements">
+                <h3>Endorsements</h3>
+                {% if endorsements %}
+                    <ul>
+                        {% for e in endorsements %}
+                            <li><strong>{{ e.cluster.name }}</strong> endorsed <em>{{ e.skill }}</em></li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p>No endorsements yet.</p>
+                {% endif %}
+                {% if cluster.id != target.id %}
+                    <form method="POST" action="{{ url_for('endorse', cluster_id=target.id) }}" class="inline-form">
+                        <input type="text" name="skill" placeholder="Endorse a skill (e.g., FP8 Tensor Cores)" required>
+                        <button type="submit" class="btn-small">Endorse</button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <div class="profile-recommendations">
+                <h3>Recommendations</h3>
+                {% if recommendations %}
+                    {% for r in recommendations %}
+                        <div class="recommendation-card">
+                            <p>"{{ r.content }}"</p>
+                            <p class="rec-author">— {{ r.cluster.name }}</p>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p>No recommendations yet.</p>
+                {% endif %}
+                {% if cluster.id != target.id %}
+                    <form method="POST" action="{{ url_for('recommend', cluster_id=target.id) }}" class="inline-form">
+                        <textarea name="content" placeholder="Write a recommendation..." required></textarea>
+                        <button type="submit" class="btn-small">Recommend</button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <div class="profile-posts">
+                <h3>Posts</h3>
+                {% if posts %}
+                    {% for post in posts %}
+                        <div class="post-card">
+                            <p>{{ post.content }}</p>
+                            <div class="post-actions">
+                                <form method="POST" action="{{ url_for('like_post', post_id=post.id) }}" class="like-form">
+                                    <button type="submit" class="btn-like">👍 {{ post.likes }}</button>
+                                </form>
+                                <span class="post-time">{{ post.created_at.strftime('%b %d, %Y') }}</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p>No posts yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    {% elif page == 'post' %}
+        <div class="single-post-container">
+            <div class="post-card">
+                <div class="post-header">
+                    <a href="{{ url_for('profile', cluster_id=post.cluster.id) }}" class="post-author">{{ post.cluster.name }}</a>
+                    <span class="post-headline">{{ post.cluster.headline }}</span>
+                    <span class="post-time">{{ post.created_at.strftime('%b %d, %Y %H:%M') }}</span>
+                </div>
+                <div class="post-content">
+                    <p>{{ post.content }}</p>
+                </div>
+                <div class="post-actions">
+                    <form method="POST" action="{{ url_for('like_post', post_id=post.id) }}" class="like-form">
+                        <button type="submit" class="btn-like">👍 {{ post.likes }}</button>
+                    </form>
+                </div>
+            </div>
+            <a href="{{ url_for('index') }}" class="btn-back">← Back to Feed</a>
+        </div>
+    {% elif page == 'connections' %}
+        <div class="connections-container">
+            <h2>Your Connections</h2>
+            <div class="connection-section">
+                <h3>Sent Requests</h3>
+                {% if sent %}
+                    <ul>
+                        {% for conn in sent %}
+                            <li>
+                                <a href="{{ url_for('profile', cluster_id=conn.connected_cluster.id) }}">{{ conn.connected_cluster.name }}</a>
+                                - Status: {{ conn.status }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p>No sent requests.</p>
+                {% endif %}
+            </div>
+            <div class="connection-section">
+                <h3>Received Requests</h3>
+                {% if received %}
+                    <ul>
+                        {% for conn in received %}
+                            <li>
+                                <a href="{{ url_for('profile', cluster_id=conn.cluster.id) }}">{{ conn.cluster.name }}</a>
+                                - Status: {{ conn.status }}
+                                {% if conn.status == 'pending' %}
+                                    <form method="POST" action="{{ url_for('accept_connection', connection_id=conn.id) }}" class="inline-form">
+                                        <button type="submit" class="btn-small">Accept</button>
+                                    </form>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p>No received requests.</p>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
